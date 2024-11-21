@@ -1,14 +1,14 @@
 import React from 'react';
 import { Layout } from 'antd';
-import Header from './Header.jsx';
+import Header from './Header';
 
 const { Content } = Layout;
 
 const MainLayout = ({ children }) => {
   return (
-    <Layout className="min-h-screen">
+    <Layout style={{ minHeight: '100vh' }}>
       <Header />
-      <Content className="p-6 m-6 bg-white rounded-lg">
+      <Content style={{ padding: 24, margin: 24, background: '#fff', borderRadius: 8 }}>
         {children}
       </Content>
     </Layout>
