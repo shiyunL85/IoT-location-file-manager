@@ -1,39 +1,42 @@
-// src/components/Layout/Header.jsx
 import React, { useState, useEffect } from 'react';
-import { Layout, Button, Space, Typography } from 'antd';
+import { Layout, Button, Space, Typography, message } from 'antd';
 import { WalletOutlined } from '@ant-design/icons';
-import { 
-  connectWithMetaMask, 
-  checkUserLoggedIn, 
-  setupAccountListener 
-} from '../../services/auth';
+import { connectWithMetaMask, checkUserLoggedIn, setupAccountListener } from '../../services/auth';
+import { getLocation } from '../../services/location';
+import SHA256 from 'crypto-js/sha256';
 
 const { Header: AntHeader } = Layout;
 const { Title } = Typography;
 
 const Header = () => {
-  // 状态管理
+  // State management
   const [isConnected, setIsConnected] = useState(false);
   const [userAddress, setUserAddress] = useState('');
+  const [userCid, setUserCid] = useState('');
+  const [location, setLocation] = useState('');
 
-  // 初始化检查登录状态和设置监听器
+  // Initialize on page load
   useEffect(() => {
     const init = async () => {
       try {
         const isLoggedIn = await checkUserLoggedIn();
         if (isLoggedIn) {
           const address = localStorage.getItem('userAddress');
+          const cid = SHA256(address).toString();
           setUserAddress(address);
+          setUserCid(cid);
           setIsConnected(true);
         }
 
-        // 设置账户变更监听
         setupAccountListener((newAccount) => {
           if (newAccount) {
+            const cid = SHA256(newAccount).toString();
             setUserAddress(newAccount);
+            setUserCid(cid);
             setIsConnected(true);
           } else {
             setUserAddress('');
+            setUserCid('');
             setIsConnected(false);
           }
         });
@@ -49,34 +52,76 @@ const Header = () => {
     try {
       const account = await connectWithMetaMask();
       if (account) {
+        const cid = SHA256(account).toString();
         setUserAddress(account);
+        setUserCid(cid);
         setIsConnected(true);
+
+        // Notify backend
+        try {
+          const response = await fetch('http://localhost:5000/auth/connect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ address: account, cid }),
+          });
+
+          if (!response.ok) {
+            throw new Error(`Backend error: ${response.statusText}`);
+          }
+        } catch (error) {
+          console.error('Error notifying backend:', error);
+          message.warning('Login successful, but backend connection failed. Please try again later.', 3);
+        }
       }
     } catch (error) {
       console.error('Connection error:', error);
+      message.error('An error occurred while connecting to MetaMask. Please try again.', 3);
+    }
+  };
+
+  const handleGetLocation = async () => {
+    try {
+      const loc = await getLocation();
+      setLocation(loc.city || 'Unknown Location');
+    } catch (error) {
+      console.error('Error fetching location:', error);
+      setLocation('Failed to fetch location');
     }
   };
 
   return (
-    <AntHeader style={{ 
-      background: '#fff', 
-      padding: '0 24px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between'
-    }}>
-      <Title level={3} style={{ margin: 0 }}>IPFS File Manager</Title>
+    <AntHeader
+      style={{
+        background: '#fff',
+        padding: '0 24px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}
+    >
+      <Title level={3} style={{ margin: 0 }}>
+        IPFS File Manager
+      </Title>
       <Space>
-        {isConnected ? (
+        <Button type="default" onClick={handleGetLocation}>
+          Get Location
+        </Button>
+        {location && (
           <Typography.Text style={{ marginRight: 16 }}>
-            {`${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`}
+            Location: {location}
           </Typography.Text>
+        )}
+        {isConnected ? (
+          <>
+            <Typography.Text style={{ marginRight: 16 }}>
+              Address: {`${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`}
+            </Typography.Text>
+            <Typography.Text style={{ marginRight: 16 }}>
+              CID: {`${userCid.slice(0, 6)}...${userCid.slice(-4)}`}
+            </Typography.Text>
+          </>
         ) : (
-          <Button 
-            type="primary"
-            icon={<WalletOutlined />}
-            onClick={handleConnect}
-          >
+          <Button type="primary" icon={<WalletOutlined />} onClick={handleConnect}>
             Connect MetaMask
           </Button>
         )}
