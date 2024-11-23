@@ -1,6 +1,7 @@
+// Header.jsx
 import React, { useState, useEffect } from 'react';
 import { Layout, Button, Space, Typography, message } from 'antd';
-import { WalletOutlined } from '@ant-design/icons';
+import { WalletOutlined, EnvironmentOutlined } from '@ant-design/icons';
 import { connectWithMetaMask, checkUserLoggedIn, setupAccountListener } from '../../services/auth';
 import { getLocation } from '../../services/location';
 import SHA256 from 'crypto-js/sha256';
@@ -13,7 +14,7 @@ const Header = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [userAddress, setUserAddress] = useState('');
   const [userCid, setUserCid] = useState('');
-  const [location, setLocation] = useState('');
+  const [location, setLocation] = useState({ city: '', source: '' });
 
   // Initialize on page load
   useEffect(() => {
@@ -81,11 +82,27 @@ const Header = () => {
 
   const handleGetLocation = async () => {
     try {
-      const loc = await getLocation();
-      setLocation(loc.city || 'Unknown Location');
+      const locationInfo = await getLocation(false); // 不使用缓存，强制获取新位置
+      setLocation(locationInfo);
+      
+      // 根据不同来源显示不同的消息
+      switch (locationInfo.source) {
+        case 'geolocation':
+          message.success('Location detected automatically');
+          break;
+        case 'manual':
+          message.info('Location set manually');
+          break;
+        case 'cache':
+          message.info('Using cached location');
+          break;
+        default:
+          message.warning('Using default location');
+      }
     } catch (error) {
       console.error('Error fetching location:', error);
-      setLocation('Failed to fetch location');
+      message.error('Failed to get location');
+      setLocation({ city: 'Unknown', source: 'error' });
     }
   };
 
@@ -103,23 +120,27 @@ const Header = () => {
         IPFS File Manager
       </Title>
       <Space>
-        <Button type="default" onClick={handleGetLocation}>
+        <Button 
+          type="default" 
+          icon={<EnvironmentOutlined />} 
+          onClick={handleGetLocation}
+        >
           Get Location
         </Button>
-        {location && (
+        {location.city && (
           <Typography.Text style={{ marginRight: 16 }}>
-            Location: {location}
+            Location: {location.city}
+            {location.source !== 'default' && (
+              <span style={{ fontSize: '12px', color: '#888', marginLeft: '4px' }}>
+                ({location.source})
+              </span>
+            )}
           </Typography.Text>
         )}
         {isConnected ? (
-          <>
-            <Typography.Text style={{ marginRight: 16 }}>
-              Address: {`${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`}
-            </Typography.Text>
-            <Typography.Text style={{ marginRight: 16 }}>
-              CID: {`${userCid.slice(0, 6)}...${userCid.slice(-4)}`}
-            </Typography.Text>
-          </>
+          <Typography.Text style={{ marginRight: 16, color: '#52c41a' }}>
+            Logged in
+          </Typography.Text>
         ) : (
           <Button type="primary" icon={<WalletOutlined />} onClick={handleConnect}>
             Connect MetaMask

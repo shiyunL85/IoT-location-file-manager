@@ -27,7 +27,7 @@ export const connectWithMetaMask = async () => {
 
     // Store the user address in localStorage
     localStorage.setItem('userAddress', account);
-    message.success(`MetaMask login successful. Address: ${account}`, 3);
+    message.success('Successfully logged in', 3);
 
     // Notify the backend about the successful connection
     try {
@@ -59,10 +59,21 @@ export const connectWithMetaMask = async () => {
   }
 };
 
+// 添加一个标志来防止重复检查
+let isCheckingLogin = false;
+
 export const checkUserLoggedIn = async () => {
+  // 如果正在检查，直接返回
+  if (isCheckingLogin) {
+    return false;
+  }
+
   const address = localStorage.getItem('userAddress');
   if (!address) {
-    message.info('User is not logged in. Please connect to MetaMask.', 3);
+    // 只在第一次检查时显示消息
+    if (!isCheckingLogin) {
+      message.info('User is not logged in. Please connect to MetaMask.', 3);
+    }
     return false;
   }
 
@@ -72,9 +83,12 @@ export const checkUserLoggedIn = async () => {
   }
 
   try {
+    isCheckingLogin = true;
     const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+    isCheckingLogin = false;
+
     if (accounts.includes(address)) {
-      message.success('User is already logged in.', 2);
+      message.success('Successfully logged in', 2);
       return true;
     } else {
       message.warning('Login session has expired. Please log in again.', 3);
@@ -85,6 +99,8 @@ export const checkUserLoggedIn = async () => {
     console.error('Error occurred while checking login status:', error);
     message.error('Unable to verify login status. Please try again later.', 3);
     return false;
+  } finally {
+    isCheckingLogin = false;
   }
 };
 
@@ -99,7 +115,7 @@ export const setupAccountListener = (onAccountChange) => {
       } else {
         const newAccount = accounts[0];
         localStorage.setItem('userAddress', newAccount);
-        message.success(`Switched to a new account: ${newAccount}`, 3);
+        message.success('Successfully switched account', 3);
         onAccountChange(newAccount);
       }
     });
