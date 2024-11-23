@@ -1,10 +1,8 @@
-# IoT-location-file-manager
-# Ori is trying to create a new branch and push to github:
-# steps are as follows:
-# 1. create OriTestBranch
-# 2. pull files from origin/main (NOTE: must be in origin/main)
-# 3. switch to OriTestBranch and modify the readme.md
-# 4. ctrl + s -> the modified file will show in left side window -- source control -- changes
-# 5. move the cursor to that file and click +
-# 6. the file will appear in stagged changes
-# 7. add comment and commit
+# Uploaded
+# .env stores the private key of the wallet that setup the contract  on the test chain
+# backend/uploadFile.js have functions interacting with IFPS
+# backend/contractCaller.js is to call the contract on the test chain.
+# contract/UserCIDManager.sol is the contract
+# /build stores the .abi/.bin compiled from the contract, if the code want to call the contract on the chain, it is necessary.
+# config.js stores the API of test chain and IPFS
+# /test is some old version codes.
