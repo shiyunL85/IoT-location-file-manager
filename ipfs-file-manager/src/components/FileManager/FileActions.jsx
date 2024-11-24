@@ -1,25 +1,24 @@
 import React from 'react';
 import { Button, Space, message } from 'antd';
 import { DownloadOutlined, DeleteOutlined } from '@ant-design/icons';
-import useFileManager from '../../hooks/useFileManager';
+import downloadFile from '../../hooks/backend/uploadFile';
 import PropTypes from 'prop-types';
 
 const FileActions = ({ file }) => {
-  FileActions.propTypes = {
-    file: PropTypes.shape({
-      name: PropTypes.string.isRequired,
-      cid: PropTypes.string.isRequired,
-    }).isRequired,
-  };
-  const { removeFile } = useFileManager();
-
+  // FileActions.propTypes = {
+  //   file: PropTypes.shape({
+  //     name: PropTypes.string.isRequired,
+  //     cid: PropTypes.string.isRequired,
+  //   }).isRequired,
+  // };
+  
   const handleDownload = () => {
-    window.open(`https://ipfs.io/ipfs/${file.cid}`, '_blank');
+    downloadFile(file.cid);
   };
 
   const handleDelete = () => {
     try {
-      removeFile(file.cid);
+      deleteFile(file.cid);
       message.success(`${file.name} deleted successfully.`);
     } catch (error) {
       message.error(`Failed to delete ${file.name}: ${error.message}`);

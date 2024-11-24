@@ -1,62 +1,13 @@
 import React, {useState} from 'react';
 import { Upload, Button, message, Space} from 'antd';
 import { UploadOutlined, DeleteOutlined } from '@ant-design/icons';
-import useIPFS from '../../hooks/useIPFS';
+import uploadFile from '../../hooks/backend/uploadFile';
 import useFileManager  from '../../hooks/useFileManager';
-
-// const FileUpload = () => {
-//   //
-//   //const { addFileToIPFS } = useIPFS();
-//   //const {addFile} = useFileManager();
-
-//   const handleFileUpload = async ({ file }) => {
-//     // try {
-//     // location, name, 
-//     //   const result = await addFileToIPFS(file);
-//     //   addFile({ name: file.name, cid: result.cid });
-//     //   message.success(`${file.name} uploaded successfully! Hash: ${result.cid}`);
-//     // } catch (error) {
-//     //   message.error(`Upload failed: ${error.message}`);
-//     // }
-//     return true;
-//   };
-
-
-//   const handleFileSelect = (event) => {
-//     const file = event.target.files[0];
-//     if (file) {
-//       handleFileUpload(file);
-//     }
-//   };
-
-//   const openFileDialog = () => {
-//     document.getElementById('fileInput').click();
-//   };
-
-//   return (
-//     <div>
-//       <Button
-//         type="primary"
-//         icon={<UploadOutlined />}
-//         style={{ marginRight: '8px' }}
-//         onClick={openFileDialog}
-//       >
-//         Upload File
-//       </Button>
-//       <input
-//         type="file"
-//         style={{ display: 'none' }}
-//         id="fileInput"
-//         onChange={handleFileSelect}
-//       />
-//     </div>
-//   );
-// }
 
 const FileUpload = () => {
   const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadTimestamp, setUploadTimestamp] = useState(null);
 
-  //const { addFileToIPFS } = useIPFS();
   //const { addFile } = useFileManager();
 
   const handleFileUpload = async () => {
@@ -65,9 +16,13 @@ const FileUpload = () => {
       return;
     }
     try {
-      // const result = await addFileToIPFS(selectedFile);
-      // addFile({ name: selectedFile.name, cid: result.cid });
+      const timestamp = new Date().toISOString();
+      setUploadTimestamp(timestamp);
+      //暂时先这么写，uploadFile可能需要更改，因为File对象中其实没有本地path
+      const result = await uploadFile(selectedFile.path);
+      // addFile({city: vancouver, file: { name: selectedFile.name, cid: result.cid, uploadTimestamp: timestamp }});
       message.success(`${selectedFile.name} uploaded successfully!`);
+      setUploadTimestamp(null);
       setSelectedFile(null);
     } catch (error) {
       message.error(`Upload failed: ${error.message}`);
@@ -90,6 +45,7 @@ const FileUpload = () => {
 
   const handleCancel = () => {
     setSelectedFile(null);
+    setUploadTimestamp(null);
   };
 
   const openFileDialog = () => {
@@ -140,3 +96,53 @@ const FileUpload = () => {
 };
 
 export default FileUpload;
+
+//
+// const FileUpload = () => {
+//   //
+//   //const { addFileToIPFS } = useIPFS();
+//   //const {addFile} = useFileManager();
+
+//   const handleFileUpload = async ({ file }) => {
+//     // try {
+//     // location, name, 
+//     //   const result = await addFileToIPFS(file);
+//     //   addFile({ name: file.name, cid: result.cid });
+//     //   message.success(`${file.name} uploaded successfully! Hash: ${result.cid}`);
+//     // } catch (error) {
+//     //   message.error(`Upload failed: ${error.message}`);
+//     // }
+//     return true;
+//   };
+
+
+//   const handleFileSelect = (event) => {
+//     const file = event.target.files[0];
+//     if (file) {
+//       handleFileUpload(file);
+//     }
+//   };
+
+//   const openFileDialog = () => {
+//     document.getElementById('fileInput').click();
+//   };
+
+//   return (
+//     <div>
+//       <Button
+//         type="primary"
+//         icon={<UploadOutlined />}
+//         style={{ marginRight: '8px' }}
+//         onClick={openFileDialog}
+//       >
+//         Upload File
+//       </Button>
+//       <input
+//         type="file"
+//         style={{ display: 'none' }}
+//         id="fileInput"
+//         onChange={handleFileSelect}
+//       />
+//     </div>
+//   );
+// }
