@@ -14,7 +14,7 @@ const Header = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [userAddress, setUserAddress] = useState('');
   const [userCid, setUserCid] = useState('');
-  const [location, setLocation] = useState({ city: '', source: '' });
+  const [location, setLocation] = useState({ cityName: '', source: '' });
 
   // Initialize on page load
   useEffect(() => {
@@ -82,27 +82,27 @@ const Header = () => {
 
   const handleGetLocation = async () => {
     try {
-      const locationInfo = await getLocation(false); // 不使用缓存，强制获取新位置
+      const locationInfo = await getLocation(false); // 强制获取新位置
       setLocation(locationInfo);
       
       // 根据不同来源显示不同的消息
       switch (locationInfo.source) {
         case 'geolocation':
-          message.success('Location detected automatically');
+          message.success(`Location detected: ${locationInfo.cityName}`);
           break;
         case 'manual':
-          message.info('Location set manually');
+          message.info(`Location set manually: ${locationInfo.cityName}`);
           break;
         case 'cache':
-          message.info('Using cached location');
+          message.info(`Using cached location: ${locationInfo.cityName}`);
           break;
         default:
-          message.warning('Using default location');
+          message.warning('Could not determine location');
       }
     } catch (error) {
       console.error('Error fetching location:', error);
       message.error('Failed to get location');
-      setLocation({ city: 'Unknown', source: 'error' });
+      setLocation({ cityName: 'Unknown', source: 'error' });
     }
   };
 
@@ -127,9 +127,9 @@ const Header = () => {
         >
           Get Location
         </Button>
-        {location.city && (
+        {location.cityName && (
           <Typography.Text style={{ marginRight: 16 }}>
-            Location: {location.city}
+            Location: {location.cityName}
             {location.source !== 'default' && (
               <span style={{ fontSize: '12px', color: '#888', marginLeft: '4px' }}>
                 ({location.source})
@@ -138,9 +138,14 @@ const Header = () => {
           </Typography.Text>
         )}
         {isConnected ? (
-          <Typography.Text style={{ marginRight: 16, color: '#52c41a' }}>
-            Logged in
-          </Typography.Text>
+          <>
+            <Typography.Text style={{ marginRight: 16 }}>
+              Address: {`${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`}
+            </Typography.Text>
+            <Typography.Text style={{ marginRight: 16 }}>
+              CID: {`${userCid.slice(0, 6)}...${userCid.slice(-4)}`}
+            </Typography.Text>
+          </>
         ) : (
           <Button type="primary" icon={<WalletOutlined />} onClick={handleConnect}>
             Connect MetaMask
