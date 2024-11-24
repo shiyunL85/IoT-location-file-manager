@@ -75,6 +75,7 @@ async function downloadEditUpload(cid) {
     }
 }
 
+
 (async () => {
     const cid = 'QmPswjuwZfG5JBLzVQraEWGNfZ3KBBWAQinqr1qcukXVDb'; // 替换为你想要读取的 CID
     await uploadFile(example.txt);

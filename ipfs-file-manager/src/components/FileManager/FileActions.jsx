@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Space, message } from 'antd';
 import { DownloadOutlined, DeleteOutlined } from '@ant-design/icons';
-import downloadFile from '../../hooks/backend/uploadFile';
+//import downloadFile from '../../../../backend/uploadFile';
 import PropTypes from 'prop-types';
 
 const FileActions = ({ file }) => {
@@ -13,12 +13,12 @@ const FileActions = ({ file }) => {
   // };
   
   const handleDownload = () => {
-    downloadFile(file.cid);
+    //downloadFile(file.cid);
   };
 
   const handleDelete = () => {
     try {
-      deleteFile(file.cid);
+      //deleteFile(file.cid);
       message.success(`${file.name} deleted successfully.`);
     } catch (error) {
       message.error(`Failed to delete ${file.name}: ${error.message}`);

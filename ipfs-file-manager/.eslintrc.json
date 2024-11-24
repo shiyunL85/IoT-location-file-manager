@@ -6,7 +6,7 @@
   "rules": {
     "no-unused-vars": "warn",
     "no-console": "warn",
-    "quotes": ["error","single", "double"],
+    "quotes": ["error","single"],
     "jsx-quotes": ["error", "prefer-double"],
     "prefer-const": "error",
     "react/prop-types": "warn",

@@ -1,44 +1,63 @@
 import React from 'react';
-import { Input, Space, Select } from 'antd';
+import { Button, Input, Space, Select, DatePicker } from 'antd';
+import dayjs from 'dayjs'
 import { SearchOutlined } from '@ant-design/icons';
 
 const { Search } = Input;
+const { RangePicker } = DatePicker;
 
-const FileSearch = () => {
+const FileSearch = ({
+  searchKeyword,
+  setSearchKeyword,
+  startDate,
+  setStartDate,
+  endDate,
+  setEndDate,
+  handleFilter,
+}) => {
   return (
-    <div className="mb-6">
-      <Space className="w-full mb-4">
-        <Search
-          placeholder="Search files..."
-          allowClear
-          enterButton
-          className="flex-1"
-        />
-      </Space>
-      <Space>
-        <Select
-          placeholder="File Type"
-          style={{ width: 120 }}
-          options={[
-            { value: 'all', label: 'All Types' },
-            { value: 'image', label: 'Images' },
-            { value: 'document', label: 'Documents' },
-            { value: 'other', label: 'Others' },
-          ]}
-        />
-        <Select
-          placeholder="Date Range"
-          style={{ width: 150 }}
-          options={[
-            { value: 'all', label: 'All Time' },
-            { value: 'today', label: 'Today' },
-            { value: 'week', label: 'This Week' },
-            { value: 'month', label: 'This Month' },
-          ]}
-        />
-      </Space>
-    </div>
+    <Space style={{ marginBottom: '16px' }} align="center">
+      <Input.Search
+        placeholder="Search files..."
+        value={searchKeyword}
+        onChange={(e) => setSearchKeyword(e.target.value)}
+        allowClear
+        style={{ width: 200 }}
+      />
+      <RangePicker
+        value={[startDate ? dayjs(startDate) : null, endDate ? dayjs(endDate) : null]}
+        onChange={(dates) => {
+          setStartDate(dates ? dates[0] : null);
+          setEndDate(dates ? dates[1] : null);
+        }}
+      />
+      <Button type="primary" onClick={handleFilter}>
+        Filter
+      </Button>
+    </Space>
   );
 };
 
 export default FileSearch;
+
+// const FileSearch = () => {
+//   return (
+//     <div className="mb-6">
+//       <Space style={{ marginBottom: '16px' }} align="center">
+//         <Input.Search
+//           placeholder="Search files..."
+//           allowClear
+//           style={{ width: 200 }}
+//         />
+//         <Select placeholder="File Type" style={{ width: 120 }}>
+//           <Select.Option value="pdf">PDF</Select.Option>
+//           <Select.Option value="doc">DOC</Select.Option>
+//           <Select.Option value="img">Image</Select.Option>
+//         </Select>
+//         <RangePicker />
+//       </Space>
+//     </div>
+//   );
+// };
+
+// export default FileSearch;
