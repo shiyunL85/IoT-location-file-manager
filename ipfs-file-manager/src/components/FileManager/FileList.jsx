@@ -1,8 +1,8 @@
-//import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 //*********************************************测试**********************************************
-import React, { useEffect, useState, useContext } from 'react';
-import { FilesContext } from './FileUpload';
-import { FilesProvider } from './FileUpload';
+// import React, { useEffect, useState, useContext } from 'react';
+// import { FilesContext } from './FileUpload';
+// import { FilesProvider } from './FileUpload';
 //*********************************************测试**********************************************
 import { List, Button, Card } from 'antd';
 //import useFileManager from '../../hooks/useFileManager';
@@ -18,9 +18,12 @@ const FileList = () => {
   const [endDate, setEndDate] = useState(null);
 
   //*********************************************测试**********************************************
-  const { filesData } = useContext(FilesContext);
+  //const { filesData } = useContext(FilesContext);
   //*********************************************测试**********************************************
 
+
+
+  // 看返回的文件是什么结构的
   useEffect(() => {
     // 处理 JSON 文件中的数据，按城市进行分组
     const groupedFiles = filesData.reduce((acc, cityData) => {
@@ -34,9 +37,9 @@ const FileList = () => {
     }, {});
     setFilesByCity(groupedFiles);
   //*********************************************测试**********************************************
-  }, [filesData]);
+  //}, [filesData]);
   //*********************************************测试**********************************************
-  //}, []);
+  }, []);
 
   const handleFilter = () => {
     const filteredFiles = filesData.reduce((acc, cityData) => {
