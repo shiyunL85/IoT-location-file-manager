@@ -9,7 +9,7 @@ dotenv.config();
 
 // 读取 ABI 文件并配置合约地址
 const ABI = JSON.parse(fs.readFileSync('build/contract_UserCIDManager_sol_UserInformation.abi', 'utf8'));
-const addr = "0x154cf851d2894d0a99ecb63be0f443c1f2de9305"; // 合约地址
+const addr = "0xefb4e3b0d9a96036df08b72c6264bace03bfeb17"; // 合约地址
 
 // 初始化以太坊提供商
 const web3Provider = new ethers.providers.JsonRpcProvider(process.env.HOLESKY_RPC_URL); // 通过 .env 加载 RPC URL

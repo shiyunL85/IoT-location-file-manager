@@ -14,7 +14,7 @@ web3.eth.accounts.wallet.add(account);
 async function deployContract() {
     try {
         // 读取字节码并添加 "0x" 前缀
-        const bytecode = '0x' + fs.readFileSync('build/contract_UserCIDManager_sol_UserInformation.bin').toString();
+        const bytecode = '0x' + fs.readFileSync('build/contract_UserInfoManager_sol_UserFileManager.bin').toString();
         const gasEstimate = await web3.eth.estimateGas({ data: bytecode });
 
         // 获取当前 gas 价格信息
