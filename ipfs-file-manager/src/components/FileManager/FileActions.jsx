@@ -1,27 +1,30 @@
 import React from 'react';
 import { Button, Space, message } from 'antd';
 import { DownloadOutlined, DeleteOutlined } from '@ant-design/icons';
-//import downloadFile from '../../../../backend/uploadFile';
+import { getUserAddress, loadContract } from '../../services/ethservice';
 import PropTypes from 'prop-types';
 
 const FileActions = ({ file }) => {
-  // FileActions.propTypes = {
-  //   file: PropTypes.shape({
-  //     name: PropTypes.string.isRequired,
-  //     cid: PropTypes.string.isRequired,
-  //   }).isRequired,
-  // };
   
-  const handleDownload = () => {
-    //downloadFile(file.cid);
+  const handleDownload = async() => {
+    try {
+      const contract = await loadContract();
+      //这里改成下载函数以及对应参数
+      await contract.removeFile(file.cid);
+      message.success(`${file.fileName} deleted successfully.`);
+    } catch (error) {
+      message.error(`Failed to delete ${file.fileName}: ${error.message}`);
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     try {
       //deleteFile(file.cid);
-      message.success(`${file.name} deleted successfully.`);
+      const contract = await loadContract();
+      await contract.removeFile(file.index);
+      message.success(`${file.fileName} deleted successfully.`);
     } catch (error) {
-      message.error(`Failed to delete ${file.name}: ${error.message}`);
+      message.error(`Failed to delete ${file.fileName}: ${error.message}`);
     }
   };
 

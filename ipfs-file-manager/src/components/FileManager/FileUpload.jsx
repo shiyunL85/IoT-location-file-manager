@@ -5,9 +5,10 @@ import React, {useState} from 'react';
 import { Upload, Button, message, Space} from 'antd';
 import { LoadingOutlined, UploadOutlined, DeleteOutlined } from '@ant-design/icons';
 import uploadFileToPinata from '../../backend/uploadFile';
-import { getLocation }from '../../services/location';
-import useFileManager  from '../../hooks/useFileManager';
-import { ethers } from 'ethers';
+import { getLocation } from '../../services/location';
+import { getUserAddress, loadContract } from '../../services/ethservice';
+//import useFileManager  from '../../hooks/useFileManager';
+//import { ethers } from 'ethers';
 
 //******************************************************测试样例************************************
 // export const FilesContext = createContext();
@@ -49,8 +50,6 @@ import { ethers } from 'ethers';
 // };
 //******************************************************测试样例******************************************************
 
-const contractAddress = 'YOUR_CONTRACT_ADDRESS_HERE';
-
 const FileUpload = () => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadTimestamp, setUploadTimestamp] = useState(null);
@@ -67,17 +66,7 @@ const FileUpload = () => {
       return;
     }
     try {
-      // replace with correct path
-      const response = await fetch('/abis/FileStorage.abi');
-      if (!response.ok) {
-        throw new Error('Failed to fetch ABI');
-      }
-      const abi = await response.json();
-      const provider = new ethers.providers.Web3Provider(window.ethereum);
-      const signer = provider.getSigner();
-      // 使用 ABI 和合约地址实例化合约
-      const fileManageContract = new ethers.Contract(contractAddress, abi, signer);
-
+      
       //location
       setIsGettingLocation(true);
       const { cityName } = await getLocation();
@@ -88,14 +77,15 @@ const FileUpload = () => {
       }
 
       //timestamp
-      const timestamp = new Date().toISOString();
-      setUploadTimestamp(timestamp);
+      //const timestamp = new Date().toISOString();
+      //setUploadTimestamp(timestamp);
 
-      //upload file to IPFS (result 是什么)
+      //upload file to IPFS
       const result = await uploadFileToPinata(selectedFile);
-
       //transfer information to Ethers
-      const file = await fileManageContract.addFile();
+      const contract = await loadContract();
+      const userAdress = await getUserAddress();
+      await contract.addFile(selectedFile.name, result, cityName);
 
       //**************************************************测试********************************************************
       // const newFile = {

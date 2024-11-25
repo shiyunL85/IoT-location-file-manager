@@ -5,7 +5,7 @@ import FileManager from './components/FileManager/FileManager.jsx';
 import { checkUserLoggedIn, connectWithMetaMask } from './services/auth';
 import { getLocation } from './services/location';
 //*********************************************测试**********************************************
-import { FilesProvider } from './components/FileManager/FileUpload';
+//import { FilesProvider } from './components/FileManager/FileUpload';
 //以及下方的FileProvider
 //*********************************************测试**********************************************
 
@@ -61,9 +61,7 @@ const App = () => {
   return (
     <ConfigProvider>
       <MainLayout>
-        <FilesProvider>
-          <FileManager handleFileUpload={handleFileUpload} />
-        </FilesProvider>
+        <FileManager handleFileUpload={handleFileUpload} />
       </MainLayout>
     </ConfigProvider>
   );
