@@ -1,110 +1,83 @@
 import fs from 'fs';
 import Web3 from 'web3';
 import dotenv from 'dotenv';
-import express from 'express';
-import { ethers } from 'ethers'; // 替代 require("ethers")
 
 // 加载 .env 配置
 dotenv.config();
 
-// 读取 ABI 文件并配置合约地址
-const ABI = JSON.parse(fs.readFileSync('build/contract_UserCIDManager_sol_UserInformation.abi', 'utf8'));
-const addr = "0xefb4e3b0d9a96036df08b72c6264bace03bfeb17"; // 合约地址
+// 配置合约 ABI 和地址
+const ABI = JSON.parse(fs.readFileSync('build/contract_UserInfoManager_sol_UserInformation.abi', 'utf8'));
+const addr = "0xa306518b9835b279d83e55cc7bf699d7acd5a53b"; // 合约地址
 
-// 初始化以太坊提供商
-const web3Provider = new ethers.providers.JsonRpcProvider(process.env.HOLESKY_RPC_URL); // 通过 .env 加载 RPC URL
+// 配置 Web3 和合约实例
+const web3 = new Web3(new Web3.providers.HttpProvider(process.env.HOLESKY_RPC_URL));
+const contract = new web3.eth.Contract(ABI, addr);
 
-// Express 应用
-const app = express();
-app.use(express.json()); // 解析 JSON 请求
-
-// 获取 MetaMask 签名器
-async function getSigner() {
-    const accounts = await window.ethereum.request({
-        method: "eth_requestAccounts",
-    });
-    const account = accounts[0];
-    const signer = web3Provider.getSigner(account);
-    return signer;
-}
-
-// 获取合约实例
-async function getContract() {
-    const signer = await getSigner();
-    return new ethers.Contract(addr, ABI, signer);
-}
-
-// 添加 CID
-async function addCID(cid) {
+// 获取当前账户地址
+async function getCurrentAccount() {
     try {
-        const contract = await getContract();
-        const tx = await contract.addCID(cid);
-        await tx.wait();
-        console.log("CID added successfully.");
+        const accounts = await web3.eth.getAccounts();
+        if (accounts.length === 0) {
+            throw new Error("No accounts found. Please connect to a wallet.");
+        }
+        return accounts[0];
     } catch (error) {
-        console.error("Error adding CID:", error);
+        console.error("Error getting account:", error);
         throw error;
     }
 }
 
-// 更新 CID
-async function updateCID(newCid) {
+// 添加文件信息到合约
+async function addFile(fileName, cid, location) {
     try {
-        const contract = await getContract();
-        const tx = await contract.updateCID(newCid);
-        await tx.wait();
-        console.log("CID updated successfully.");
+        const account = await getCurrentAccount();
+        const tx = await contract.methods.addFile(fileName, cid, location).send({
+            from: account,
+            gas: 3000000, // 设置合理的 gas 限制
+        });
+        console.log("File added successfully:", tx.transactionHash);
     } catch (error) {
-        console.error("Error updating CID:", error);
+        console.error("Error adding file:", error);
         throw error;
     }
 }
 
-// 获取 CID
-async function getCID() {
+// 获取用户的所有文件信息
+async function getUserFiles() {
     try {
-        const contract = await getContract();
-        const cid = await contract.getCID();
-        console.log("Retrieved CID:", cid);
-        return cid;
+        const account = await getCurrentAccount();
+        const files = await contract.methods.getUserFiles().call({ from: account });
+
+        if (files.length === 0) {
+            console.log("No files found for the current user.");
+            return [];
+        }
+
+        files.forEach((file, index) => {
+            console.log(`File ${index + 1}:`);
+            console.log(`  Name: ${file.fileName}`);
+            console.log(`  CID: ${file.cid}`);
+            console.log(`  Upload Date: ${new Date(file.uploadDate * 1000).toLocaleString()}`);
+            console.log(`  Location: ${file.location}`);
+        });
+
+        return files;
     } catch (error) {
-        console.error("Error retrieving CID:", error);
+        console.error("Error fetching user files:", error);
         throw error;
     }
 }
 
-// 删除 CID
-async function removeCID() {
+// 示例：调用合约功能
+(async () => {
     try {
-        const contract = await getContract();
-        const tx = await contract.removeCID();
-        await tx.wait();
-        console.log("CID removed successfully.");
+        // 示例添加文件
+        await addFile("example.txt", "QmExampleCID123", "New York, USA");
+
+        // 示例获取用户文件
+        const files = await getUserFiles();
+        console.log("Fetched files:", files);
     } catch (error) {
-        console.error("Error removing CID:", error);
-        throw error;
+        console.error("Error in contract interactions:", error);
     }
-}
-
-// 测试调用合约功能
-async function testContractFunctions() {
-    try {
-        console.log("Adding CID...");
-        await addCID("QmTestCID12345");
-
-        console.log("Getting CID...");
-        const retrievedCID = await getCID();
-        console.log("Retrieved CID:", retrievedCID);
-
-        console.log("Updating CID...");
-        await updateCID("QmUpdatedCID67890");
-
-        console.log("Removing CID...");
-        await removeCID();
-    } catch (error) {
-        console.error("Error during contract function tests:", error);
-    }
-}
-
-// 运行测试
-testContractFunctions();
+})();
