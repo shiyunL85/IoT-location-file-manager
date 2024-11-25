@@ -4,7 +4,7 @@ import React, { useState, createContext, useContext } from 'react';
 //*****************************************************测试引入*****************************************************
 import { Upload, Button, message, Space} from 'antd';
 import { LoadingOutlined, UploadOutlined, DeleteOutlined } from '@ant-design/icons';
-//import uploadFile from '../../hooks/backend/uploadFile';
+import uploadFileToPinata from '../../backend/uploadFile';
 import { getLocation }from '../../services/location';
 //import useFileManager  from '../../hooks/useFileManager';
 
@@ -77,7 +77,7 @@ const FileUpload = () => {
       const timestamp = new Date().toISOString();
       setUploadTimestamp(timestamp);
       //暂时先这么写，uploadFile可能需要更改，因为File对象中其实没有本地path
-      //const result = await uploadFile(selectedFile.path);
+      const result = await uploadFileToPinata(selectedFile);
       // addFile({city: cityName, file: { name: selectedFile.name, cid: result.cid, uploadTimestamp: timestamp }});
 
       //**************************************************测试********************************************************
