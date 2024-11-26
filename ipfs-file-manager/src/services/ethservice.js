@@ -20,7 +20,14 @@ const loadContract = async () => {
 
     // 使用 ethers.js 连接到以太坊网络
     const provider = new BrowserProvider(window.ethereum);
-    const signer = provider.getSigner();
+    const signer = await provider.getSigner();
+    const userAddress = signer.getAddress();
+    console.log('Connected user address:', userAddress);
+    const network = await provider.getNetwork();
+
+    // 输出网络信息
+    console.log('Connected chain ID:', network.chainId);
+    console.log('Connected network name:', network.name);
 
     // 使用合约地址、ABI 和 signer 实例化合约
     contractInstance = new Contract(contractAddress, abi, signer);

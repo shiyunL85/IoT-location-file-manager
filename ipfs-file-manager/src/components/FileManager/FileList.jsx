@@ -27,30 +27,29 @@ const FileList = ({ }) => {
     const fetchContractData = async () => {
       try {
         const contract = await loadContract(); // 实例化合约
-        //const userAddress = await contract.signer.getAddress(); // 获取用户地址
-        // mhe加一点很新的东西
-        /*
+        // const userAddress = await contract.signer.getAddress(); // 获取用户地址
+        //测试是否连接到metamask
+        if (window.ethereum) {
+          const isConnected = window.ethereum.isConnected();
+          console.log(`MetaMask is connected: ${isConnected}`);
+      } else {
+          console.error('MetaMask is not installed.');
+      }
+            // **2. 获取用户的所有文件信息**
+        console.log('Fetching user files...');
         const [names, timestamps, cids, locations] = await contract.getUserFiles();
-        const files = names.map((name, index) => ({
-          name,
-          timestamp: timestamps[index],
-          cid: cids[index],
-          location: locations[index],
-      }));
-      console.log(files);
 
-        //const files = await contract.getUserFiles(); // 调用合约方法获取用户文件
-    
-        // 处理返回的数据
-        const formattedFiles = files.map((file, index) => ({
-          index: index,
-          filename: file.fileName,
-          cid: file.cid,
-          uploadDate: new Date(file.uploadDate * 1000).toISOString().split('T')[0], // 将时间戳转换为日期
-          city: file.location,
+        const files = names.map((name, index) => ({
+            name,
+            cid: cids[index],
+            uploadDate: new Date(Number(timestamps[index]) * 1000).toISOString(), // 转换时间戳
+            location: locations[index],
         }));
-    
-        setFilesInfo(formattedFiles); // 更新状态*/
+
+        console.log('User files:', files);
+
+
+
       } catch (error) {
         console.error('Error loading contract:', error);
       }
