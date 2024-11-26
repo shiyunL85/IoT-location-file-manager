@@ -1,6 +1,6 @@
 import { BrowserProvider, Contract } from 'ethers';
 
-const contractAddress = '0xa306518b9835b279d83e55cc7bf699d7acd5a53b';
+const contractAddress = '0x79781f3dcf60d9a1113027add8997e4f1df04418';
 let contractInstance = null;
 
 // 加载 ABI 和实例化合约

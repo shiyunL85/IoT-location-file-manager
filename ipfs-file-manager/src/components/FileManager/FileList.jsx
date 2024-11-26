@@ -28,7 +28,18 @@ const FileList = ({ }) => {
       try {
         const contract = await loadContract(); // 实例化合约
         //const userAddress = await contract.signer.getAddress(); // 获取用户地址
-        const files = await contract.getUserFiles(); // 调用合约方法获取用户文件
+        // mhe加一点很新的东西
+        /*
+        const [names, timestamps, cids, locations] = await contract.getUserFiles();
+        const files = names.map((name, index) => ({
+          name,
+          timestamp: timestamps[index],
+          cid: cids[index],
+          location: locations[index],
+      }));
+      console.log(files);
+
+        //const files = await contract.getUserFiles(); // 调用合约方法获取用户文件
     
         // 处理返回的数据
         const formattedFiles = files.map((file, index) => ({
@@ -39,7 +50,7 @@ const FileList = ({ }) => {
           city: file.location,
         }));
     
-        setFilesInfo(formattedFiles); // 更新状态
+        setFilesInfo(formattedFiles); // 更新状态*/
       } catch (error) {
         console.error('Error loading contract:', error);
       }

@@ -27,9 +27,21 @@ contract UserFileManager {
     }
 
     // 获取用户的所有文件信息
-    function getUserFiles() public view returns (FileInfo[] memory) {
-        return userFiles[msg.sender];
+function getUserFiles() public view returns (string[] memory names, uint256[] memory timestamps, string[] memory cids, string[] memory locations) {
+    uint256 length = userFiles[msg.sender].length;
+    names = new string[](length);
+    timestamps = new uint256[](length);
+    cids = new string[](length);
+    locations = new string[](length);
+
+    for (uint256 i = 0; i < length; i++) {
+        FileInfo memory file = userFiles[msg.sender][i];
+        names[i] = file.fileName;
+        timestamps[i] = file.uploadDate;
+        cids[i] = file.cid;
+        locations[i] = file.location;
     }
+}
 
     // 删除文件信息（按索引）
     function removeFile(uint256 index) public {
