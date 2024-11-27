@@ -9,6 +9,7 @@ import { List, Button, Card } from 'antd';
 import FileActions from './FileActions';
 import FileSearch from './FileSearch';
 import { loadContract, getUserAddress } from '../../services/ethservice';
+import dayjs from 'dayjs';
 
 const FileList = ({}) => {
   const [filesByCity, setFilesByCity] = useState({});
@@ -134,7 +135,7 @@ const FileList = ({}) => {
               <List.Item key={file.cid} actions={[<FileActions key={file.cid} file={file} />]}>
                 <List.Item.Meta
                   title={file.fileName}
-                  description={`CID: ${file.cid} | Upload Time: ${file.uploadDate}`}
+                  description={`Upload Time: ${dayjs(file.uploadDate).format('YYYY-MM-DD')}`}
                 />
               </List.Item>
             )}

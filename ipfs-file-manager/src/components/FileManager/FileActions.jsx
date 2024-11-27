@@ -9,9 +9,23 @@ const FileActions = ({ file }) => {
   
   const handleDownload = async() => {
     try {
-      //const contract = await loadContract();
-      //这里改成下载函数以及对应参数
+      
       await downloadFileInBrowser(file.cid);
+      // const blob = await downloadFileInBrowser(file.cid);
+    
+      // // 创建一个临时的 <a> 元素用于触发下载
+      // const url = window.URL.createObjectURL(blob);
+      // const link = document.createElement('a');
+      // link.href = url;
+      // link.setAttribute('download', `${file.fileName}`); // 文件名
+      
+      // // 触发点击事件
+      // document.body.appendChild(link);
+      // link.click();
+  
+      // // 移除临时元素
+      // link.parentNode.removeChild(link);
+
       message.success(`${file.fileName} downloaded successfully.`);
     } catch (error) {
       message.error(`Failed to download ${file.fileName}: ${error.message}`);
