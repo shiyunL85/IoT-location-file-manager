@@ -84,7 +84,7 @@ const FileUpload = () => {
       const result = await uploadFileToPinata(selectedFile);
       //transfer information to Ethers
       const contract = await loadContract();
-      const userAdress = await getUserAddress();
+      //const userAdress = await getUserAddress();
       await contract.addFile(selectedFile.name, result, cityName);
 
       //**************************************************测试********************************************************

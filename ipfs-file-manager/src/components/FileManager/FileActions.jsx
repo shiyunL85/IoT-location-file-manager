@@ -9,8 +9,7 @@ const FileActions = ({ file }) => {
   const handleDownload = async() => {
     try {
       const contract = await loadContract();
-      //这里改成下载函数以及对应参数
-      await contract.removeFile(file.cid);
+      await contract.removeFile(file.index);
       message.success(`${file.fileName} deleted successfully.`);
     } catch (error) {
       message.error(`Failed to delete ${file.fileName}: ${error.message}`);
@@ -19,7 +18,7 @@ const FileActions = ({ file }) => {
 
   const handleDelete = async () => {
     try {
-      //deleteFile(file.cid);
+      
       const contract = await loadContract();
       await contract.removeFile(file.index);
       message.success(`${file.fileName} deleted successfully.`);

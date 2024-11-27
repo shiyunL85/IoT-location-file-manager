@@ -10,7 +10,7 @@ import FileActions from './FileActions';
 import FileSearch from './FileSearch';
 import { loadContract, getUserAddress } from '../../services/ethservice';
 
-const FileList = ({ }) => {
+const FileList = ({}) => {
   const [filesByCity, setFilesByCity] = useState({});
   const [filesInfo, setFilesInfo] = useState([]);
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -40,15 +40,20 @@ const FileList = ({ }) => {
         const [names, timestamps, cids, locations] = await contract.getUserFiles();
 
         const files = names.map((name, index) => ({
-            name,
+            index: index,
+            fileName: name,
             cid: cids[index],
             uploadDate: new Date(Number(timestamps[index]) * 1000).toISOString(), // 转换时间戳
-            location: locations[index],
+            city: locations[index],
         }));
-
+      //   const files = names.map((name, index) => ({
+      //     name,
+      //     cid: cids[index],
+      //     uploadDate: new Date(Number(timestamps[index]) * 1000).toISOString(), // 转换时间戳
+      //     location: locations[index],
+      // }));
+        setFilesInfo(files);
         console.log('User files:', files);
-
-
 
       } catch (error) {
         console.error('Error loading contract:', error);
