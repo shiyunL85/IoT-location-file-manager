@@ -21,6 +21,7 @@ const loadContract = async () => {
     // 使用 ethers.js 连接到以太坊网络
     const provider = new BrowserProvider(window.ethereum);
     const signer = await provider.getSigner();
+    // 查看当前用户钱包地址
     const userAddress = signer.getAddress();
     console.log('Connected user address:', userAddress);
     const network = await provider.getNetwork();
