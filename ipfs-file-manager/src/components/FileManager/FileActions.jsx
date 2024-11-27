@@ -9,7 +9,8 @@ const FileActions = ({ file }) => {
   const handleDownload = async() => {
     try {
       const contract = await loadContract();
-      await contract.removeFile(file.index);
+      const removeTx = await contract.removeFile(file.index);
+      await removeTx.wait();
       message.success(`${file.fileName} deleted successfully.`);
     } catch (error) {
       message.error(`Failed to delete ${file.fileName}: ${error.message}`);
