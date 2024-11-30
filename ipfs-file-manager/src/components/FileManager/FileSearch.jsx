@@ -3,7 +3,7 @@ import { Button, Input, Space, Select, DatePicker } from 'antd';
 import dayjs from 'dayjs'
 import { SearchOutlined } from '@ant-design/icons';
 
-const { Search } = Input;
+const { Option } = Select;
 const { RangePicker } = DatePicker;
 
 const FileSearch = ({
@@ -13,12 +13,22 @@ const FileSearch = ({
   setStartDate,
   endDate,
   setEndDate,
+  searchType,
+  setSearchType,
   handleFilter,
 }) => {
   return (
     <Space style={{ marginBottom: '16px' }} align="center">
+      <Select
+        value={searchType}
+        onChange={(value) => setSearchType(value)}
+        style={{ width: 120 }}
+      >
+        <Option value="fileName">File Name</Option>
+        <Option value="city">City</Option>
+      </Select>
       <Input.Search
-        placeholder="Search files..."
+        placeholder={`Search by ${searchType === 'fileName' ? 'file name' : 'city'}...`}
         value={searchKeyword}
         onChange={(e) => setSearchKeyword(e.target.value)}
         allowClear

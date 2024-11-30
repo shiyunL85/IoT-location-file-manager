@@ -1,27 +1,45 @@
 import React from 'react';
 import { Button, Space, message } from 'antd';
 import { DownloadOutlined, DeleteOutlined } from '@ant-design/icons';
-//import downloadFile from '../../../../backend/uploadFile';
+import { getUserAddress, loadContract } from '../../services/ethservice';
+import downloadFileInBrowser from '../../backend/downloadFile';
 import PropTypes from 'prop-types';
 
 const FileActions = ({ file }) => {
-  // FileActions.propTypes = {
-  //   file: PropTypes.shape({
-  //     name: PropTypes.string.isRequired,
-  //     cid: PropTypes.string.isRequired,
-  //   }).isRequired,
-  // };
   
-  const handleDownload = () => {
-    //downloadFile(file.cid);
+  const handleDownload = async() => {
+    try {
+      
+      await downloadFileInBrowser(file.cid);
+      // const blob = await downloadFileInBrowser(file.cid);
+    
+      // // 创建一个临时的 <a> 元素用于触发下载
+      // const url = window.URL.createObjectURL(blob);
+      // const link = document.createElement('a');
+      // link.href = url;
+      // link.setAttribute('download', `${file.fileName}`); // 文件名
+      
+      // // 触发点击事件
+      // document.body.appendChild(link);
+      // link.click();
+  
+      // // 移除临时元素
+      // link.parentNode.removeChild(link);
+
+      message.success(`${file.fileName} downloaded successfully.`);
+    } catch (error) {
+      message.error(`Failed to download ${file.fileName}: ${error.message}`);
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     try {
-      //deleteFile(file.cid);
-      message.success(`${file.name} deleted successfully.`);
+      const contract = await loadContract();
+      const removeTx = await contract.removeFile(file.index);
+      await removeTx.wait();
+      message.success(`${file.fileName} deleted successfully.`);
     } catch (error) {
-      message.error(`Failed to delete ${file.name}: ${error.message}`);
+      message.error(`Failed to delete ${file.fileName}: ${error.message}`);
     }
   };
 
