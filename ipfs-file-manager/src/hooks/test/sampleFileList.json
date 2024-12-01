@@ -1,0 +1,42 @@
+[
+    {
+        "city": "vancouver",
+        "files": [
+            {
+                "file_cid": "file1_cid",
+                "file_name": "file1_name",
+                "file_time": "file1_timestamp"
+            },
+            {
+                "file_cid": "file2_cid",
+                "file_name": "file2_name",
+                "file_time": "file2_timestamp"
+            },
+            {
+                "file_cid": "file3_cid",
+                "file_name": "file3_name",
+                "file_time": "file3_timestamp"
+            }
+        ]
+    },
+    {
+        "city": "victoria",
+        "files": [
+            {
+                "file_cid": "file4_cid",
+                "file_name": "file4_name",
+                "file_time": "file4_timestamp"
+            },
+            {
+                "file_cid": "file5_cid",
+                "file_name": "file5_name",
+                "file_time": "file5_timestamp"
+            },
+            {
+                "file_cid": "file6_cid",
+                "file_name": "file6_name",
+                "file_time": "file6_timestamp"
+            }
+        ]
+    }
+]

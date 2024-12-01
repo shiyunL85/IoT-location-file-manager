@@ -1,0 +1,5 @@
+//compile contract
+npx solc --bin --abi --optimize -o build contract/UserInfoManager.sol
+
+//run node.js
+node test/deploy.js
