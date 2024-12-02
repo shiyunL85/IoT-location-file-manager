@@ -117,7 +117,7 @@ const Header = () => {
       }}
     >
       <Title level={3} style={{ margin: 0 }}>
-        IPFS File Manager
+      GeoChainDrive - Your Files, Your Location, Your Chain!
       </Title>
       <Space>
         <Button 

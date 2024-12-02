@@ -3,6 +3,7 @@ import { Button, Space, message } from 'antd';
 import { DownloadOutlined, DeleteOutlined } from '@ant-design/icons';
 import { getUserAddress, loadContract } from '../../services/ethservice';
 import downloadFileInBrowser from '../../backend/downloadFile';
+import Tooltip from '@mui/material/Tooltip';
 import PropTypes from 'prop-types';
 
 const FileActions = ({ file }) => {
@@ -44,13 +45,30 @@ const FileActions = ({ file }) => {
   };
 
   return (
-    <Space>
-      <Button icon={<DownloadOutlined />} onClick={handleDownload}>
-        Download
-      </Button>
-      <Button icon={<DeleteOutlined />} danger onClick={handleDelete}>
-        Delete
-      </Button>
+    <Space size="middle" align="center">
+      {/* Download Button with Tooltip */}
+      <Tooltip title="Download the selected file">
+        <Button
+          type="primary"
+          icon={<DownloadOutlined />}
+          onClick={handleDownload}
+          style={{ borderRadius: '5px' }}
+        >
+          Download
+        </Button>
+      </Tooltip>
+  
+      {/* Delete Button with Tooltip */}
+      <Tooltip title="Delete the selected file">
+        <Button
+          danger
+          icon={<DeleteOutlined />}
+          onClick={handleDelete}
+          style={{ borderRadius: '5px' }}
+        >
+          Delete
+        </Button>
+      </Tooltip>
     </Space>
   );
 }; 
