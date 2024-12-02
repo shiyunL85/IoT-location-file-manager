@@ -3,7 +3,6 @@ import axios from 'axios';
 async function downloadFileInBrowser(cid) {
     try {
         const url = `https://ipfs.io/ipfs/${cid}`;
-        console.log(url);
         const response = await axios.get(url, { responseType: 'blob' });
 
         const blob = new Blob([response.data]); // 创建 Blob 对象
@@ -17,6 +16,8 @@ async function downloadFileInBrowser(cid) {
         document.body.removeChild(link);
 
         console.log('File downloaded successfully.');
+
+        //return blob;
     } catch (error) {
         console.error('Failed to download file:', error);
     }
