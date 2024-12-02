@@ -3,7 +3,8 @@ import { Button, Space, message } from 'antd';
 import { DownloadOutlined, DeleteOutlined } from '@ant-design/icons';
 import { getUserAddress, loadContract } from '../../services/ethservice';
 import downloadFileInBrowser from '../../backend/downloadFile';
-import Tooltip from '@mui/material/Tooltip';
+// import Tooltip from '@mui/material/Tooltip';
+import { Tooltip } from 'antd'
 import PropTypes from 'prop-types';
 
 const FileActions = ({ file }) => {
