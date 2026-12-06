@@ -1,55 +1,88 @@
-import { BrowserProvider, Contract } from 'ethers';
+import { BrowserProvider, Contract, isAddress } from 'ethers';
+import { readWallet } from './auth';
 
-const contractAddress = '0x79781f3dcf60d9a1113027add8997e4f1df04418';
-let contractInstance = null;
+const chainId = process.env.REACT_APP_CHAIN_ID?.trim();
+const contractAddress = process.env.REACT_APP_CONTRACT_ADDRESS?.trim();
+let abiRequest;
 
-// 加载 ABI 和实例化合约
-const loadContract = async () => {
-  // 如果合约已经实例化，则直接返回
-  if (contractInstance) {
-    return contractInstance;
+function loadAbi() {
+  if (!abiRequest) {
+    abiRequest = fetch(`${process.env.PUBLIC_URL}/contract_UserInfoManager_sol_UserFileManager.abi`)
+      .then((response) => {
+        if (!response.ok) throw new Error('Failed to load the file manager contract ABI.');
+        return response.json();
+      })
+      .catch((error) => {
+        abiRequest = undefined;
+        throw error;
+      });
   }
-  
-  try {
-    // 使用 fetch 获取 ABI 文件并将其转为 JSON
-    const response = await fetch('/contract_UserInfoManager_sol_UserFileManager.abi'); 
-    if (!response.ok) {
-      throw new Error('Failed to fetch ABI');
-    }
-    const abi = await response.json();
+  return abiRequest;
+}
 
-    // 使用 ethers.js 连接到以太坊网络
-    const provider = new BrowserProvider(window.ethereum);
-    const signer = await provider.getSigner();
-    // 查看当前用户钱包地址
-    const userAddress = signer.getAddress();
-    console.log('Connected user address:', userAddress);
-    const network = await provider.getNetwork();
-
-    // 输出网络信息
-    console.log('Connected chain ID:', network.chainId);
-    console.log('Connected network name:', network.name);
-
-    // 使用合约地址、ABI 和 signer 实例化合约
-    contractInstance = new Contract(contractAddress, abi, signer);
-    
-    return contractInstance;
-  } catch (error) {
-    console.error('Error loading contract:', error);
-    throw error;
+export async function verifyWallet(wallet) {
+  const current = await readWallet();
+  if (current?.account.toLowerCase() !== wallet.account.toLowerCase() ||
+      current?.chainId !== wallet.chainId) {
+    throw new Error('The wallet account or network changed. Try again with the active wallet.');
   }
-};
+}
 
-// 获取用户地址
-const getUserAddress = async () => {
-  if (!window.ethereum) {
-    throw new Error('MetaMask is not installed');
+export async function loadContract(wallet) {
+  if (!chainId || !/^[1-9]\d*$/.test(chainId) || !contractAddress || !isAddress(contractAddress)) {
+    throw new Error('Set REACT_APP_CHAIN_ID and REACT_APP_CONTRACT_ADDRESS before starting the app.');
+  }
+  if (wallet.chainId !== chainId) {
+    throw new Error(`Switch your wallet to chain ID ${chainId}.`);
   }
 
-  await window.ethereum.request({ method: 'eth_requestAccounts' });
+  const abi = await loadAbi();
+  await verifyWallet(wallet);
   const provider = new BrowserProvider(window.ethereum);
-  const signer = provider.getSigner();
-  return await signer.getAddress();
-};
+  if (await provider.getCode(contractAddress) === '0x') {
+    throw new Error('No contract was found at the configured address on this network.');
+  }
+  const signer = await provider.getSigner(wallet.account);
+  return new Contract(contractAddress, abi, signer);
+}
 
-export { loadContract, getUserAddress };
+export async function readUserFiles(contract) {
+  try {
+    const records = await contract.getUserFilesWithIds();
+    const files = records.map(({ id, fileName, cid, uploadDate, location }) => ({
+      id: id.toString(),
+      fileName,
+      cid,
+      uploadDate: Number(uploadDate) * 1000,
+      city: location,
+    }));
+    return { files, canWrite: true };
+  } catch (error) {
+    // An older deployment lacks the ID-based interface. Its listing still works.
+    const noIdMethod = (error.code === 'CALL_EXCEPTION' && (error.data == null || error.data === '0x')) ||
+      (error.code === 'BAD_DATA' && error.value === '0x');
+    if (!noIdMethod) throw error;
+  }
+
+  const [names, timestamps, cids, locations] = await contract.getUserFiles();
+  const files = names.map((fileName, index) => ({
+    id: String(index),
+    fileName,
+    cid: cids[index],
+    uploadDate: Number(timestamps[index]) * 1000,
+    city: locations[index],
+  }));
+  return { files, canWrite: false };
+}
+
+export async function waitForFileTransaction(transaction) {
+  try {
+    await transaction.wait();
+  } catch (error) {
+    if (error.code !== 'TRANSACTION_REPLACED' ||
+        error.reason !== 'repriced' ||
+        error.receipt?.status !== 1) {
+      throw error;
+    }
+  }
+}

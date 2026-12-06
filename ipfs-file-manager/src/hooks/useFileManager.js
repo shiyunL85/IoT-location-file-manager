@@ -1,24 +1,36 @@
-// src/hooks/useFileManager.js
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loadContract, readUserFiles } from '../services/ethservice';
 
-const useFileManager = () => {
-  const [files, setFiles] = useState([]);
+export default function useFileManager(wallet) {
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState(null);
 
-  // 添加文件到列表
-  const addFile = (file) => {
-    setFiles((prevFiles) => [...prevFiles, file]);
-  };
+  useEffect(() => {
+    if (!wallet) return;
+    let active = true;
 
-  // 删除文件
-  const removeFile = (cid) => {
-    setFiles((prevFiles) => prevFiles.filter((file) => file.cid !== cid));
-  };
+    async function load() {
+      try {
+        const contract = await loadContract(wallet);
+        const data = await readUserFiles(contract);
+        if (active) setResult({ ...data, contract, revision });
+      } catch (error) {
+        if (active) setResult((previous) => ({ ...previous, error: error.message, revision }));
+      }
+    }
+
+    load();
+    return () => {
+      active = false;
+    };
+  }, [wallet, revision]);
 
   return {
-    files,
-    addFile,
-    removeFile,
+    files: result?.files ?? [],
+    contract: result?.contract,
+    canWrite: Boolean(result?.canWrite),
+    error: result?.error,
+    loading: Boolean(wallet) && result?.revision !== revision,
+    refresh: () => setRevision((current) => current + 1),
   };
-};
-
-export default useFileManager;
+}

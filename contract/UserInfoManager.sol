@@ -3,57 +3,77 @@ pragma solidity ^0.8.0;
 
 contract UserFileManager {
     struct FileInfo {
-        string fileName; // 文件名称
-        string cid;      // 文件的 CID
-        uint256 uploadDate; // 
+        string fileName;
+        string cid;
+        uint256 uploadDate;
         string location;
+        uint256 id;
     }
 
     mapping(address => FileInfo[]) private userFiles;
+    mapping(address => uint256) private lastFileId;
+    // A position of zero means the ID is absent.
+    mapping(address => mapping(uint256 => uint256)) private positions;
 
-    // 添加文件信息
-    function addFile(string memory _fileName, string memory _cid, string memory _location) public {
-        require(bytes(_fileName).length > 0, "File name cannot be empty.");
-        require(bytes(_cid).length > 0, "CID cannot be empty.");
+    function addFile(string calldata fileName, string calldata cid, string calldata location) external {
+        require(bytes(fileName).length > 0, "File name cannot be empty.");
+        require(bytes(cid).length > 0, "CID cannot be empty.");
 
-        FileInfo memory newFile = FileInfo({
-            fileName: _fileName,
-            cid: _cid,
-            uploadDate: block.timestamp,
-            location: _location
-        });
-
-        userFiles[msg.sender].push(newFile);
+        uint256 id = ++lastFileId[msg.sender];
+        userFiles[msg.sender].push(FileInfo(fileName, cid, block.timestamp, location, id));
+        positions[msg.sender][id] = userFiles[msg.sender].length;
     }
 
-    // 获取用户的所有文件信息
-function getUserFiles() public view returns (string[] memory names, uint256[] memory timestamps, string[] memory cids, string[] memory locations) {
-    uint256 length = userFiles[msg.sender].length;
-    names = new string[](length);
-    timestamps = new uint256[](length);
-    cids = new string[](length);
-    locations = new string[](length);
-
-    for (uint256 i = 0; i < length; i++) {
-        FileInfo memory file = userFiles[msg.sender][i];
-        names[i] = file.fileName;
-        timestamps[i] = file.uploadDate;
-        cids[i] = file.cid;
-        locations[i] = file.location;
+    function getUserFilesWithIds() external view returns (FileInfo[] memory) {
+        return userFiles[msg.sender];
     }
-}
 
-    // 删除文件信息（按索引）
-    function removeFile(uint256 index) public {
+    // Keep the original read interface available to existing clients.
+    function getUserFiles() external view returns (
+        string[] memory names,
+        uint256[] memory timestamps,
+        string[] memory cids,
+        string[] memory locations
+    ) {
+        FileInfo[] storage files = userFiles[msg.sender];
+        uint256 length = files.length;
+        names = new string[](length);
+        timestamps = new uint256[](length);
+        cids = new string[](length);
+        locations = new string[](length);
+
+        for (uint256 i = 0; i < length; i++) {
+            FileInfo storage file = files[i];
+            names[i] = file.fileName;
+            timestamps[i] = file.uploadDate;
+            cids[i] = file.cid;
+            locations[i] = file.location;
+        }
+    }
+
+    // Keep the original write interface available to existing clients.
+    function removeFile(uint256 index) external {
         require(index < userFiles[msg.sender].length, "Index out of bounds.");
-        uint256 lastIndex = userFiles[msg.sender].length - 1;
+        _removeFile(index);
+    }
 
-        // 将最后一个文件覆盖到要删除的索引位置
+    function removeFileById(uint256 id) external {
+        uint256 position = positions[msg.sender][id];
+        require(position != 0, "File not found.");
+        _removeFile(position - 1);
+    }
+
+    function _removeFile(uint256 index) private {
+        FileInfo[] storage files = userFiles[msg.sender];
+        uint256 id = files[index].id;
+        uint256 lastIndex = files.length - 1;
+
         if (index != lastIndex) {
-            userFiles[msg.sender][index] = userFiles[msg.sender][lastIndex];
+            files[index] = files[lastIndex];
+            positions[msg.sender][files[index].id] = index + 1;
         }
 
-        // 删除最后一个文件
-        userFiles[msg.sender].pop();
+        files.pop();
+        delete positions[msg.sender][id];
     }
 }

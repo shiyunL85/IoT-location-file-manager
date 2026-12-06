@@ -1,231 +1,135 @@
-import React, {useState} from 'react';
-//*****************************************************测试引入*****************************************************
-//import React, { useState, createContext, useContext } from 'react';
-//*****************************************************测试引入*****************************************************
-import { Upload, Button, message, Space} from 'antd';
-import { LoadingOutlined, UploadOutlined, DeleteOutlined } from '@ant-design/icons';
-import uploadFileToPinata from '../../backend/uploadFile';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { App, Button, Input, Space } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
+import { uploadFileToPinata } from '../../services/ipfs';
+import { verifyWallet, waitForFileTransaction } from '../../services/ethservice';
 import { getLocation } from '../../services/location';
-import { getUserAddress, loadContract } from '../../services/ethservice';
-//import useFileManager  from '../../hooks/useFileManager';
-//import { ethers } from 'ethers';
 
-//******************************************************测试样例************************************
-// export const FilesContext = createContext();
+export default function FileUpload({ contract, wallet, disabled, onChanged }) {
+  const { message } = App.useApp();
+  const urlId = useId();
+  const fileInput = useRef(null);
+  const operation = useRef(null);
+  const [file, setFile] = useState(null);
+  const [signedUrl, setSignedUrl] = useState('');
+  const [registration, setRegistration] = useState(null);
+  const [pendingTransaction, setPendingTransaction] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
-// export const FilesProvider = ({ children }) => {
-//   const [filesData, setFilesData] = useState([
-//     {
-//       city: 'vancouver',
-//       files: [
-//         {
-//           file_cid: 'file1_cid',
-//           file_name: 'file1_name',
-//           file_time: 'file1_timestamp'
-//         },
-//         {
-//           file_cid: 'file2_cid',
-//           file_name: 'file2_name',
-//           file_time: 'file2_timestamp'
-//         }
-//       ]
-//     },
-//     {
-//       city: 'victoria',
-//       files: [
-//         {
-//           file_cid: 'file3_cid',
-//           file_name: 'file3_name',
-//           file_time: 'file3_timestamp'
-//         }
-//       ]
-//     }
-//   ]);
+  useEffect(() => () => operation.current?.abort(), []);
 
-//   return (
-//     <FilesContext.Provider value={{ filesData, setFilesData }}>
-//       {children}
-//     </FilesContext.Provider>
-//   );
-// };
-//******************************************************测试样例******************************************************
+  function selectFile(nextFile) {
+    setFile(nextFile);
+    setRegistration(null);
+  }
 
-const FileUpload = () => {
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [uploadTimestamp, setUploadTimestamp] = useState(null);
-  const [isGettingLocation, setIsGettingLocation] = useState(false);
+  function reset() {
+    selectFile(null);
+    setSignedUrl('');
+    setPendingTransaction(null);
+    if (fileInput.current) fileInput.current.value = '';
+  }
 
-  //******************************************************测试脚本******************************************************
-  // const { filesData, setFilesData } = useContext(FilesContext);
-  //******************************************************测试脚本******************************************************
+  async function handleUpload() {
+    if (disabled || !file || operation.current) return;
+    const request = new AbortController();
+    operation.current = request;
+    setUploading(true);
 
-  //const { addFile } = useFileManager();
-  const handleFileUpload = async () => {
-    if (!selectedFile) {
-      message.warning('No file selected for upload.');
-      return;
-    }
     try {
-      
-      //location
-      setIsGettingLocation(true);
-      const { cityName } = await getLocation();
-      setIsGettingLocation(false);
-      if (!cityName || cityName === 'Unknown') {
-        message.error('Failed to get location. Please try again.');
-        return;
+      let transaction = pendingTransaction;
+      if (!transaction) {
+        await verifyWallet(wallet);
+        if (request.signal.aborted) return;
+        let record = registration;
+        if (!record) {
+          const { cityName, source } = await getLocation();
+          if (source === 'default') throw new Error('Enter your city to continue.');
+          if (request.signal.aborted) return;
+          const cid = await uploadFileToPinata(file, signedUrl, request.signal);
+          record = { cid, cityName };
+          setRegistration(record);
+          setSignedUrl('');
+        }
+
+        await verifyWallet(wallet);
+        if (request.signal.aborted) return;
+        transaction = await contract.addFile(file.name, record.cid, record.cityName);
+        setPendingTransaction(transaction);
       }
 
-      //timestamp
-      //const timestamp = new Date().toISOString();
-      //setUploadTimestamp(timestamp);
-
-      //upload file to IPFS
-      const result = await uploadFileToPinata(selectedFile);
-      //transfer information to Ethers
-      const contract = await loadContract();
-      //const userAdress = await getUserAddress();
-      await contract.addFile(selectedFile.name, result, cityName);
-
-      //**************************************************测试********************************************************
-      // const newFile = {
-      //   file_cid: 'test_cid', // 假设 cid 为测试值
-      //   file_name: selectedFile.name,
-      //   file_time: timestamp
-      // };
-
-      // const updatedFilesData = [...filesData];
-      // const cityIndex = updatedFilesData.findIndex((item) => item.city === cityName);
-      // if (cityIndex !== -1) {
-      //   updatedFilesData[cityIndex].files.push(newFile);
-      // } else {
-      //   updatedFilesData.push({ city: cityName, files: [newFile] });
-      // }
-      // setFilesData(updatedFilesData);
-      //**************************************************测试********************************************************
-
-      message.success(`${selectedFile.name} uploaded successfully!`);
-      setUploadTimestamp(null);
-      setSelectedFile(null);
+      await waitForFileTransaction(transaction);
+      if (request.signal.aborted) return;
+      message.success(`${file.name} uploaded successfully.`);
+      reset();
+      onChanged();
     } catch (error) {
-      message.error(`Upload failed: ${error.message}`);
+      if (request.signal.aborted) return;
+      if (error.code === 'CALL_EXCEPTION' || error.code === 'TRANSACTION_REPLACED') {
+        setPendingTransaction(null);
+      }
+      message.error(error.shortMessage || error.message || 'Upload failed.');
+    } finally {
+      operation.current = null;
+      if (!request.signal.aborted) setUploading(false);
     }
-  };
+  }
 
-  const handleFileSelect = ({ file }) => {
-    if (file) {
-      setSelectedFile(file);
-    }
-  };
-
-  const handleFileDrop = (event) => {
-    event.preventDefault();
-    const file = event.dataTransfer.files[0];
-    if (file) {
-      setSelectedFile(file);
-    }
-  };
-
-  const handleCancel = () => {
-    setSelectedFile(null);
-    setUploadTimestamp(null);
-  };
-
-  const openFileDialog = () => {
-    document.getElementById('fileInput').click();
-  };
+  const fileLocked = disabled || uploading || Boolean(pendingTransaction);
+  let actionLabel = 'Upload File';
+  if (registration) actionLabel = 'Save File Record';
+  if (pendingTransaction) actionLabel = 'Check Transaction';
 
   return (
-    <div>
+    <Space direction="vertical" style={{ display: 'flex', marginBottom: 24 }}>
       <div
-        onDrop={handleFileDrop}
-        onDragOver={(e) => e.preventDefault()}
-        style={{
-          border: '2px dashed #d9d9d9',
-          borderRadius: '4px',
-          padding: '20px',
-          textAlign: 'center',
-          marginBottom: '16px',
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          if (!fileLocked && event.dataTransfer.files[0]) selectFile(event.dataTransfer.files[0]);
         }}
+        style={{ border: '2px dashed #d9d9d9', borderRadius: 4, padding: 20, textAlign: 'center' }}
       >
-        Drag and drop files here or
-        <Button type="link" onClick={openFileDialog}>Select File</Button>
+        Drag and drop a file or
+        <Button type="link" disabled={fileLocked} onClick={() => fileInput.current.click()}>
+          Select File
+        </Button>
       </div>
       <input
+        aria-label="Select file"
         type="file"
-        style={{ display: 'none' }}
-        id="fileInput"
-        onChange={(event) => handleFileSelect({ file: event.target.files[0] })}
+        ref={fileInput}
+        hidden
+        disabled={fileLocked}
+        onChange={(event) => selectFile(event.target.files[0] || null)}
       />
-      {selectedFile && (
-        <div style={{ marginBottom: '16px' }}>
-          <Space>
-            <span>{`Selected File: ${selectedFile.name}`}</span>
-            <Button icon={<DeleteOutlined />} type="danger" onClick={handleCancel}>Cancel</Button>
-          </Space>
-        </div>
+      {file && <span>Selected file: {file.name}</span>}
+      {file && !registration && (
+        <>
+          <label htmlFor={urlId}>Pinata signed upload URL</label>
+          <Input.Password
+            id={urlId}
+            visibilityToggle={false}
+            value={signedUrl}
+            onChange={(event) => setSignedUrl(event.target.value)}
+            autoComplete="off"
+            disabled={fileLocked}
+          />
+        </>
       )}
-      <Button
-        type="primary"
-        icon={isGettingLocation ? <LoadingOutlined /> : <UploadOutlined />}
-        style={{ marginRight: '8px' }}
-        onClick={handleFileUpload}
-        disabled={!selectedFile}
-      >
-        {isGettingLocation ? 'Getting Location...' : 'Upload File'}
-      </Button>
-    </div>
+      {registration && <span>IPFS CID: {registration.cid}</span>}
+      <Space>
+        <Button
+          type="primary"
+          icon={<UploadOutlined aria-hidden="true" />}
+          onClick={handleUpload}
+          loading={uploading}
+          disabled={disabled || !file || (!registration && !signedUrl.trim())}
+        >
+          {actionLabel}
+        </Button>
+        {file && <Button disabled={fileLocked} onClick={reset}>Cancel</Button>}
+      </Space>
+    </Space>
   );
-};
-
-export default FileUpload;
-
-//
-// const FileUpload = () => {
-//   //
-//   //const { addFileToIPFS } = useIPFS();
-//   //const {addFile} = useFileManager();
-
-//   const handleFileUpload = async ({ file }) => {
-//     // try {
-//     // location, name, 
-//     //   const result = await addFileToIPFS(file);
-//     //   addFile({ name: file.name, cid: result.cid });
-//     //   message.success(`${file.name} uploaded successfully! Hash: ${result.cid}`);
-//     // } catch (error) {
-//     //   message.error(`Upload failed: ${error.message}`);
-//     // }
-//     return true;
-//   };
-
-
-//   const handleFileSelect = (event) => {
-//     const file = event.target.files[0];
-//     if (file) {
-//       handleFileUpload(file);
-//     }
-//   };
-
-//   const openFileDialog = () => {
-//     document.getElementById('fileInput').click();
-//   };
-
-//   return (
-//     <div>
-//       <Button
-//         type="primary"
-//         icon={<UploadOutlined />}
-//         style={{ marginRight: '8px' }}
-//         onClick={openFileDialog}
-//       >
-//         Upload File
-//       </Button>
-//       <input
-//         type="file"
-//         style={{ display: 'none' }}
-//         id="fileInput"
-//         onChange={handleFileSelect}
-//       />
-//     </div>
-//   );
-// }
+}

@@ -1,73 +1,41 @@
-import React from 'react';
-import { Button, Input, Space, Select, DatePicker } from 'antd';
-import dayjs from 'dayjs'
-import { SearchOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import { Button, DatePicker, Input, Select, Space } from 'antd';
 
-const { Option } = Select;
-const { RangePicker } = DatePicker;
+export default function FileSearch({ onFilter }) {
+  const [searchType, setSearchType] = useState('fileName');
+  const [keyword, setKeyword] = useState('');
+  const [dates, setDates] = useState(null);
 
-const FileSearch = ({
-  searchKeyword,
-  setSearchKeyword,
-  startDate,
-  setStartDate,
-  endDate,
-  setEndDate,
-  searchType,
-  setSearchType,
-  handleFilter,
-}) => {
+  function applyFilter() {
+    onFilter({
+      searchType,
+      keyword: keyword.trim().toLowerCase(),
+      start: dates?.[0]?.startOf('day').valueOf() ?? -Infinity,
+      end: dates?.[1]?.endOf('day').valueOf() ?? Infinity,
+    });
+  }
+
   return (
-    <Space style={{ marginBottom: '16px' }} align="center">
+    <Space wrap style={{ marginBottom: 16 }}>
       <Select
+        aria-label="Search field"
         value={searchType}
-        onChange={(value) => setSearchType(value)}
-        style={{ width: 120 }}
-      >
-        <Option value="fileName">File Name</Option>
-        <Option value="city">City</Option>
-      </Select>
-      <Input.Search
-        placeholder={`Search by ${searchType === 'fileName' ? 'file name' : 'city'}...`}
-        value={searchKeyword}
-        onChange={(e) => setSearchKeyword(e.target.value)}
+        onChange={setSearchType}
+        options={[
+          { value: 'fileName', label: 'File Name' },
+          { value: 'city', label: 'City' },
+        ]}
+      />
+      <Input
+        aria-label="Search keyword"
+        placeholder={searchType === 'fileName' ? 'Search by file name' : 'Search by city'}
+        value={keyword}
+        onChange={(event) => setKeyword(event.target.value)}
+        onPressEnter={applyFilter}
         allowClear
-        style={{ width: 200 }}
       />
-      <RangePicker
-        value={[startDate ? dayjs(startDate) : null, endDate ? dayjs(endDate) : null]}
-        onChange={(dates) => {
-          setStartDate(dates ? dates[0] : null);
-          setEndDate(dates ? dates[1] : null);
-        }}
-      />
-      <Button type="primary" onClick={handleFilter}>
-        Filter
-      </Button>
+      <DatePicker.RangePicker value={dates} onChange={setDates} />
+      <Button type="primary" onClick={applyFilter}>Filter</Button>
     </Space>
   );
-};
-
-export default FileSearch;
-
-// const FileSearch = () => {
-//   return (
-//     <div className="mb-6">
-//       <Space style={{ marginBottom: '16px' }} align="center">
-//         <Input.Search
-//           placeholder="Search files..."
-//           allowClear
-//           style={{ width: 200 }}
-//         />
-//         <Select placeholder="File Type" style={{ width: 120 }}>
-//           <Select.Option value="pdf">PDF</Select.Option>
-//           <Select.Option value="doc">DOC</Select.Option>
-//           <Select.Option value="img">Image</Select.Option>
-//         </Select>
-//         <RangePicker />
-//       </Space>
-//     </div>
-//   );
-// };
-
-// export default FileSearch;
+}

@@ -1,13 +1,23 @@
 import React from 'react';
-//import { Button, Input, Select, DatePicker, Space } from 'antd';
-//import { UploadOutlined } from '@ant-design/icons';
-//import { Space, Input, Select, DatePicker } from 'antd';
+import { Alert, Button, Spin } from 'antd';
 import FileUpload from './FileUpload';
 import FileList from './FileList';
+import useFileManager from '../../hooks/useFileManager';
+import { verifyWallet, waitForFileTransaction } from '../../services/ethservice';
 
-//const { RangePicker } = DatePicker;
-//const FileManager = ({ handleFileUpload }) => {
-const FileManager = () => { 
+const FileManager = ({ wallet }) => {
+  const { files, contract, canWrite, error, loading, refresh } = useFileManager(wallet);
+
+  async function removeFile(id) {
+    try {
+      await verifyWallet(wallet);
+      const transaction = await contract.removeFileById(id);
+      await waitForFileTransaction(transaction);
+    } finally {
+      refresh();
+    }
+  }
+
   return (
     <div
       style={{
@@ -17,7 +27,7 @@ const FileManager = () => {
         justifyContent: 'center',
         padding: '20px',
         backgroundColor: '#f9f9f9',
-        backgroundImage: 'url("/background.jpg")', // 本地背景图片，替换为 public 文件夹中的实际图片路径
+        backgroundImage: `url("${process.env.PUBLIC_URL}/background.jpg")`,
         backgroundSize: 'cover',
         backgroundRepeat: 'no-repeat',
         backgroundPosition: 'center',
@@ -36,18 +46,34 @@ const FileManager = () => {
           boxShadow: '0 6px 10px rgba(0, 0, 0, 0.15)', // 更柔和的阴影
         }}
       >
-        {/* 文件上传和文件列表 */}
         <h2 style={{ textAlign: 'center', marginBottom: '20px', color: '#333' }}>
-          Upload Your Files
+          Files
         </h2>
-        <FileUpload />
-        <FileList />
+        {!wallet && <Alert type="info" message="Connect MetaMask to view and manage your files." />}
+        {error && (
+          <Alert
+            type="error"
+            message={error}
+            action={<Button size="small" onClick={refresh} loading={loading}>Retry</Button>}
+          />
+        )}
+        <Spin spinning={loading}>
+          {contract && !canWrite && (
+            <Alert type="info" message="This deployment supports viewing and downloading only." />
+          )}
+          {canWrite && (
+            <FileUpload contract={contract} wallet={wallet} disabled={loading || Boolean(error)} onChanged={refresh} />
+          )}
+          {contract && (
+            <FileList files={files} loading={loading} onDelete={canWrite && !error ? removeFile : undefined} />
+          )}
+        </Spin>
       </div>
   
       {/* 右下角装饰图片 */}
       <img
-        src="/chikawa.png" // 替换为 public 文件夹中的实际图片路径
-        alt="Decoration"
+        src={`${process.env.PUBLIC_URL}/chikawa.png`}
+        alt=""
         style={{
           position: 'fixed',
           bottom: '20px',

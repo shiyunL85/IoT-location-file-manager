@@ -1,143 +1,72 @@
-import React, { useState, useEffect } from 'react';
-import { Layout, Button, Space, Typography, message } from 'antd';
-import { WalletOutlined, EnvironmentOutlined } from '@ant-design/icons';
-import { connectWithMetaMask, checkUserLoggedIn, setupAccountListener } from '../../services/auth';
-import { getLocation } from '../../services/location';
+import React, { useState } from 'react';
+import { App, Button, Layout, Space, Typography } from 'antd';
+import { EnvironmentOutlined, WalletOutlined } from '@ant-design/icons';
+import { clearLocationCache, getLocation } from '../../services/location';
 
 const { Header: AntHeader } = Layout;
-const { Title } = Typography;
+const { Text, Title } = Typography;
 
-const Header = () => {
-  // State management
-  const [isConnected, setIsConnected] = useState(false);
-  const [userAddress, setUserAddress] = useState('');
-  const [location, setLocation] = useState({ cityName: '', source: '' });
+export default function Header({ wallet, onConnect, onDisconnect }) {
+  const { message } = App.useApp();
+  const [connecting, setConnecting] = useState(false);
+  const [gettingLocation, setGettingLocation] = useState(false);
+  const [city, setCity] = useState('');
 
-  // Initialize on page load
-  useEffect(() => {
-    const init = async () => {
-      try {
-        const isLoggedIn = await checkUserLoggedIn();
-        if (isLoggedIn) {
-          const address = localStorage.getItem('userAddress');
-          setUserAddress(address);
-          setIsConnected(true);
-        }
-
-        setupAccountListener((newAccount) => {
-          if (newAccount) {
-            setUserAddress(newAccount);
-            setIsConnected(true);
-          } else {
-            setUserAddress('');
-            setIsConnected(false);
-          }
-        });
-      } catch (error) {
-        console.error('Initialization error:', error);
-      }
-    };
-
-    init();
-  }, []);
-
-  const handleConnect = async () => {
+  async function handleConnect() {
+    setConnecting(true);
     try {
-      const account = await connectWithMetaMask();
-      if (account) {
-        setUserAddress(account);
-        setIsConnected(true);
-
-        // Notify backend
-        try {
-          const response = await fetch('http://localhost:5000/auth/connect', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ address: account }),
-          });
-
-          if (!response.ok) {
-            throw new Error(`Backend error: ${response.statusText}`);
-          }
-        } catch (error) {
-          console.error('Error notifying backend:', error);
-          message.warning('Login successful, but backend connection failed. Please try again later.', 3);
-        }
-      }
+      await onConnect();
     } catch (error) {
-      console.error('Connection error:', error);
-      message.error('An error occurred while connecting to MetaMask. Please try again.', 3);
+      if (error.code === 4001) {
+        message.warning('Wallet connection was canceled.');
+      } else {
+        message.error(error.message || 'Unable to connect to MetaMask.');
+      }
+    } finally {
+      setConnecting(false);
     }
-  };
+  }
 
-  const handleGetLocation = async () => {
+  async function handleGetLocation() {
+    setGettingLocation(true);
     try {
-      const locationInfo = await getLocation(false);
-      setLocation(locationInfo);
-      
-      switch (locationInfo.source) {
-        case 'geolocation':
-          message.success(`Location detected: ${locationInfo.cityName}`);
-          break;
-        case 'manual':
-          message.info(`Location set manually: ${locationInfo.cityName}`);
-          break;
-        case 'cache':
-          message.info(`Using cached location: ${locationInfo.cityName}`);
-          break;
-        default:
-          message.warning('Could not determine location');
-      }
+      const { cityName, source } = await getLocation(false);
+      setCity(source === 'default' ? '' : cityName);
+      if (source === 'default') message.warning('Could not determine your city.');
     } catch (error) {
-      console.error('Error fetching location:', error);
-      message.error('Failed to get location');
-      setLocation({ cityName: 'Unknown', source: 'error' });
+      message.error(error.message || 'Could not determine your city.');
+    } finally {
+      setGettingLocation(false);
     }
-  };
+  }
+
+  function handleDisconnect() {
+    clearLocationCache();
+    setCity('');
+    onDisconnect();
+  }
 
   return (
-    <AntHeader
-      style={{
-        background: '#fff',
-        padding: '0 24px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}
-    >
-      <Title level={3} style={{ margin: 0 }}>
-      GeoChainDrive - Your Files, Your Location, Your Chain!
-      </Title>
-      <Space>
-        <Button 
-          type="default" 
-          icon={<EnvironmentOutlined />} 
-          onClick={handleGetLocation}
-        >
-          Get Location
-        </Button>
-        {location.cityName && (
-          <Typography.Text style={{ marginRight: 16 }}>
-            Location: {location.cityName}
-            {location.source !== 'default' && (
-              <span style={{ fontSize: '12px', color: '#888', marginLeft: '4px' }}>
-                ({location.source})
-              </span>
-            )}
-          </Typography.Text>
-        )}
-        {isConnected ? (
-          <Typography.Text style={{ marginRight: 16 }}>
-            Address: {`${userAddress.slice(0, 6)}...${userAddress.slice(-4)}`}
-          </Typography.Text>
-        ) : (
-          <Button type="primary" icon={<WalletOutlined />} onClick={handleConnect}>
-            Connect MetaMask
+    <AntHeader style={{ background: '#fff', height: 'auto', padding: '12px 24px' }}>
+      <Space wrap style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <Title level={3} style={{ margin: 0 }}>GeoChainDrive</Title>
+        <Space wrap>
+          <Button icon={<EnvironmentOutlined aria-hidden="true" />} loading={gettingLocation} onClick={handleGetLocation}>
+            Get Location
           </Button>
-        )}
+          {city && <Text>Location: {city}</Text>}
+          {wallet ? (
+            <>
+              <Text title={wallet.account}>{wallet.account.slice(0, 6)}…{wallet.account.slice(-4)}</Text>
+              <Button disabled={gettingLocation} onClick={handleDisconnect}>Clear Cache &amp; Disconnect</Button>
+            </>
+          ) : (
+            <Button type="primary" icon={<WalletOutlined aria-hidden="true" />} loading={connecting} onClick={handleConnect}>
+              Connect MetaMask
+            </Button>
+          )}
+        </Space>
       </Space>
     </AntHeader>
   );
-};
-
-export default Header;
+}
